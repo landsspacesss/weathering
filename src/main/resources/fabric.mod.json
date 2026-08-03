@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "weathering",
+	"version": "${version}",
+	"name": "风化",
+	"description": "让原版世界中的植被与苔藓随环境自然生长、传播和凋零。",
+	"authors": [
+		"servercontent"
+	],
+	"license": "All-Rights-Reserved",
+	"environment": "server",
+	"entrypoints": {
+		"main": [
+			"dev.servercontent.weathering.WeatheringMod"
+		],
+		"fabric-gametest": [
+			"dev.servercontent.weathering.GameTests"
+		]
+	},
+	"mixins": [
+		"weathering.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": ">=0.154.2+26.2"
+	}
+}

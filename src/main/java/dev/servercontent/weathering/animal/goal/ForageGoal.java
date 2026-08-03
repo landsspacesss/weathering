@@ -1,0 +1,185 @@
+package dev.servercontent.weathering.animal.goal;
+
+import dev.servercontent.weathering.animal.AnimalData;
+import dev.servercontent.weathering.animal.AnimalDataStorage;
+import dev.servercontent.weathering.animal.AnimalEcologyHooks;
+import dev.servercontent.weathering.animal.BehaviorContext;
+import dev.servercontent.weathering.animal.SatietyModel;
+import dev.servercontent.weathering.eco.EcoSpec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EntityEvent;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.fox.Fox;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.TallFlowerBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+
+import java.util.EnumSet;
+
+/** 觅食：饱食低于阈值时找附近草/花走过去吃，真实消费植物、扣 pastureHealth、回饱食。 */
+public final class ForageGoal extends Goal {
+	private final Animal animal;
+	private BlockPos target;
+	private int scanTimer;
+	private int cooldown;
+
+	public ForageGoal(Animal animal) {
+		this.animal = animal;
+		this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+	}
+
+	@Override
+	public boolean canUse() {
+		EcoSpec.BehaviorSpec b = BehaviorContext.get(animal.level().getServer());
+		if (b == null || !b.enabled) {
+			return false;
+		}
+		if (animal.level().getOverworldClockTime() % 24000L >= 13000L) {
+			return false; // 夜晚不觅食
+		}
+		if (!b.isForager(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(animal.getType()).toString())) {
+			return false;
+		}
+		AnimalData data = AnimalDataStorage.get(animal);
+		if (data.satiety >= b.forage.eatThreshold) {
+			return false;
+		}
+		if (cooldown > 0) {
+			cooldown--;
+			return false;
+		}
+		if (--scanTimer > 0) {
+			return target != null;
+		}
+		scanTimer = b.forage.scanIntervalTicks;
+		target = findPlant(b.forage.radius);
+		return target != null;
+	}
+
+	@Override
+	public void start() {
+		moveTo();
+	}
+
+	@Override
+	public void tick() {
+		if (target == null) {
+			return;
+		}
+		if (animal.level().getBlockState(target).isAir()) {
+			target = null;
+			return;
+		}
+		double distSqr = animal.distanceToSqr(target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5);
+		if (distSqr < 2.5) {
+			eat();
+			EcoSpec.BehaviorSpec b = BehaviorContext.get(animal.level().getServer());
+			cooldown = b != null ? b.forage.cooldownTicks : 100;
+			target = null;
+		} else {
+			moveTo();
+		}
+	}
+
+	private void moveTo() {
+		if (target != null) {
+			animal.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
+		}
+	}
+
+	private void eat() {
+		ServerLevel level = (ServerLevel) animal.level();
+		BlockState state = level.getBlockState(target);
+		Block block = state.getBlock();
+		if (!matches(state, PlantKind.MOSS) && !matches(state, PlantKind.GRASS)
+			&& !matches(state, PlantKind.FLOWER) && !matches(state, PlantKind.BERRY)) {
+			return;
+		}
+		if (block == Blocks.SWEET_BERRY_BUSH) {
+			// 狐狸吃甜浆果：丛保留，降到 age 1（不摧毁）
+			level.setBlock(target, state.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_CLIENTS);
+		} else {
+			if (block instanceof DoublePlantBlock) {
+				DoubleBlockHalf half = state.getValue(DoublePlantBlock.HALF);
+				BlockPos other = half == DoubleBlockHalf.UPPER ? target.below() : target.above();
+				level.setBlock(other, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+			}
+			level.setBlock(target, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+		}
+		EcoSpec.BehaviorSpec b = BehaviorContext.get(level.getServer());
+		AnimalData data = AnimalDataStorage.get(animal);
+		if (b != null) {
+			data.satiety = SatietyModel.restore(data.satiety, b.forage.eatRestore);
+		}
+		AnimalDataStorage.put(animal, data);
+		if (block != Blocks.SWEET_BERRY_BUSH) {
+			AnimalEcologyHooks.onForageEat(level, target); // 浆果不算牧场
+		}
+		// 吃草动画 + 音效 + 被吃方块破碎粒子（同原版吃草）
+		level.broadcastEntityEvent(animal, EntityEvent.EAT_GRASS);
+		animal.playSound(SoundEvents.GENERIC_EAT.value(), 0.5F, 0.9F);
+		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
+			target.getX() + 0.5, target.getY() + 0.3, target.getZ() + 0.5,
+			5, 0.2, 0.1, 0.2, 0.1);
+	}
+
+	private BlockPos findPlant(int radius) {
+		ServerLevel level = (ServerLevel) animal.level();
+		BlockPos origin = animal.blockPosition();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		// 狐狸：只吃成熟甜浆果丛
+		if (animal instanceof Fox) {
+			return scan(level, cursor, origin, radius, PlantKind.BERRY);
+		}
+		BlockPos found = scan(level, cursor, origin, radius, PlantKind.MOSS);
+		if (found != null) {
+			return found;
+		}
+		found = scan(level, cursor, origin, radius, PlantKind.GRASS);
+		if (found != null) {
+			return found;
+		}
+		return scan(level, cursor, origin, radius, PlantKind.FLOWER);
+	}
+
+	private BlockPos scan(ServerLevel level, BlockPos.MutableBlockPos cursor, BlockPos origin, int radius, PlantKind kind) {
+		for (int dx = -radius; dx <= radius; dx++) {
+			for (int dz = -radius; dz <= radius; dz++) {
+				for (int dy = -2; dy <= 2; dy++) {
+					cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+					BlockState state = level.getBlockState(cursor);
+					if (matches(state, kind)) {
+						return cursor.immutable();
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	private static boolean matches(BlockState state, PlantKind kind) {
+		Block block = state.getBlock();
+		switch (kind) {
+			case BERRY: return block == Blocks.SWEET_BERRY_BUSH && state.getValue(SweetBerryBushBlock.AGE) >= 3;
+			case MOSS: return block == Blocks.MOSS_BLOCK || block == Blocks.MOSS_CARPET;
+			case GRASS: return block == Blocks.SHORT_GRASS || block == Blocks.TALL_GRASS
+				|| block == Blocks.FERN || block == Blocks.LARGE_FERN;
+			case FLOWER: return block instanceof FlowerBlock || block instanceof TallFlowerBlock;
+			default: return false;
+		}
+	}
+
+	private enum PlantKind {
+		MOSS, GRASS, FLOWER, BERRY
+	}
+}

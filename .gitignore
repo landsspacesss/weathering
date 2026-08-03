@@ -1,0 +1,23 @@
+.gradle/
+.tools/
+.gradle-user/
+gradle-*-bin.zip
+build/
+run/
+logs/
+out/
+*.iml
+.idea/
+.vscode/
+
+# 本地工具配置
+.agents/
+.claude/
+.mcp.json
+skills-lock.json
+
+# 临时文件与备份
+__pycache__/
+*.pyc
+tmp_t2/
+Matcha_Lite*.zip
