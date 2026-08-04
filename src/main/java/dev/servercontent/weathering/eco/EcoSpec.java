@@ -249,6 +249,7 @@ public final class EcoSpec {
 		public SatietySpec satiety = new SatietySpec();
 		public GeneticsSpec genetics = new GeneticsSpec();
 		public FavorSpec favor = new FavorSpec();
+		public PopulationSpec population = new PopulationSpec();
 		/** 查询基因用的右键物品。 */
 		public String queryItem = "minecraft:amethyst_shard";
 		/** 捕食者按饱食捕猎并吃掉落肉。 */
@@ -371,6 +372,44 @@ public final class EcoSpec {
 		public boolean produceSheep = true;
 		public boolean produceChicken = true;
 		public boolean produceCow = true;
+		public double speedMin = 0.8;
+		public double speedMax = 1.3;
+		public double jumpMin = 0.5;
+		public double jumpMax = 1.5;
+		public double growthMin = 1.0;
+		public double growthMax = 2.0;
+		public double appetiteMin = 0.8;
+		public double appetiteMax = 1.0;
+		public int sensesRadiusMax = 8;
+		/** 体型可见缩放倍率下界（0.5 基因 → 中间值）。 */
+		public double sizeScaleMin = 0.8;
+		/** 体型可见缩放倍率上界（1.0 基因 → 1.2x、0.0 基因 → 0.8x）。 */
+		public double sizeScaleMax = 1.2;
+		public boolean colorEnabled = true;
+		/** 稀有/传说基因概率（本次预留，暂不消费）。 */
+		public double legendChance = 0.0;
+	}
+
+	/** 种群自然控制：草原刷狼 + 承载量清理。 */
+	public static final class PopulationSpec {
+		public boolean enabled = true;
+		/** 周期（tick）。 */
+		public int intervalTicks = 200;
+		/** 草原自然刷狼。 */
+		public boolean wolfSpawnEnabled = true;
+		public java.util.List<String> wolfBiomes = new java.util.ArrayList<>(java.util.List.of(
+			"minecraft:plains", "minecraft:meadow", "minecraft:sunflower_plains"));
+		/** 每区域狼目标数（超出即清理）。 */
+		public int wolfTargetPerArea = 2;
+		/** 刷狼与承载量清理的扫描半径（区块数），两者共用。 */
+		public int wolfRadiusChunks = 2;
+		public double wolfChancePerSample = 0.05;
+		/** 食草动物承载量清理：herdDensity 达阈值则清。 */
+		public double herbivoreDensityThreshold = 0.9;
+		public int herbivoreMaxPerPass = 2;
+		/** 捕食者数量清理：区域内狼数超上限则清。 */
+		public int predatorMaxPerArea = 4;
+		public int predatorMaxPerPass = 1;
 	}
 
 	public static final class FavorSpec {

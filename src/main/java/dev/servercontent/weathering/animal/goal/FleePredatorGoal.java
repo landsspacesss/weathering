@@ -1,5 +1,7 @@
 package dev.servercontent.weathering.animal.goal;
 
+import dev.servercontent.weathering.animal.AnimalDataStorage;
+import dev.servercontent.weathering.animal.AnimalGenetics;
 import dev.servercontent.weathering.animal.BehaviorContext;
 import dev.servercontent.weathering.eco.EcoSpec;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -64,7 +66,12 @@ public final class FleePredatorGoal extends Goal {
 				&& mob.distanceToSqr(threat) <= safe * safe;
 		}
 		scanTimer = b.flee.scanIntervalTicks;
-		threat = resolveThreat(b.flee.radius);
+		int radius = b.flee.radius;
+		if (b.genetics.enabled) {
+			radius += AnimalGenetics.sensesBonus(
+				AnimalDataStorage.get(mob).sensesPhenotype(), b.genetics.sensesRadiusMax);
+		}
+		threat = resolveThreat(radius);
 		if (threat == null) {
 			// 无直接威胁：群体传染——附近同种正在逃跑则跟着逃（集体跑）
 			threat = findContagionSource();

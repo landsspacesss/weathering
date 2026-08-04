@@ -3,6 +3,7 @@ package dev.servercontent.weathering.animal.goal;
 import dev.servercontent.weathering.animal.AnimalData;
 import dev.servercontent.weathering.animal.AnimalDataStorage;
 import dev.servercontent.weathering.animal.AnimalEcologyHooks;
+import dev.servercontent.weathering.animal.AnimalGenetics;
 import dev.servercontent.weathering.animal.BehaviorContext;
 import dev.servercontent.weathering.animal.SatietyModel;
 import dev.servercontent.weathering.eco.EcoSpec;
@@ -51,7 +52,12 @@ public final class ForageGoal extends Goal {
 			return false;
 		}
 		AnimalData data = AnimalDataStorage.get(animal);
-		if (data.satiety >= b.forage.eatThreshold) {
+		double eatThreshold = b.forage.eatThreshold;
+		if (b.genetics.enabled) {
+			eatThreshold = AnimalGenetics.appetiteThreshold(
+				data.appetitePhenotype(), b.genetics.appetiteMin, b.genetics.appetiteMax);
+		}
+		if (data.satiety >= eatThreshold) {
 			return false;
 		}
 		if (cooldown > 0) {
@@ -62,7 +68,11 @@ public final class ForageGoal extends Goal {
 			return target != null;
 		}
 		scanTimer = b.forage.scanIntervalTicks;
-		target = findPlant(b.forage.radius);
+		int radius = b.forage.radius;
+		if (b.genetics.enabled) {
+			radius += AnimalGenetics.sensesBonus(data.sensesPhenotype(), b.genetics.sensesRadiusMax);
+		}
+		target = findPlant(radius);
 		return target != null;
 	}
 

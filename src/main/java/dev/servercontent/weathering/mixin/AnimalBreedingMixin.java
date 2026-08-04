@@ -1,5 +1,6 @@
 package dev.servercontent.weathering.mixin;
 
+import dev.servercontent.weathering.animal.AnimalBehavior;
 import dev.servercontent.weathering.animal.AnimalData;
 import dev.servercontent.weathering.animal.AnimalDataStorage;
 import dev.servercontent.weathering.animal.AnimalGenetics;
@@ -61,6 +62,7 @@ public abstract class AnimalBreedingMixin {
 				b.genetics.mutationRate, b.genetics.mutationMagnitude);
 		}
 		childData.satiety = SatietyModel.clamp01((motherData.satiety + fatherData.satiety) / 2.0);
+		AnimalBehavior.applyColor((Animal) offspring, b);
 		AnimalDataStorage.put(offspring, childData);
 
 		motherData.satiety = SatietyModel.afterBreeding(motherData.satiety, b.satiety.breedingCost);

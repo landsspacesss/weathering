@@ -6,6 +6,7 @@ import dev.servercontent.weathering.eco.EcoCell;
 import dev.servercontent.weathering.eco.EcoConfig;
 import dev.servercontent.weathering.eco.EcoSpec;
 import dev.servercontent.weathering.eco.EcosystemEngine;
+import dev.servercontent.weathering.eco.PopulationController;
 import dev.servercontent.weathering.eco.TimeBudgetScheduler;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
@@ -33,8 +34,10 @@ public final class WeatheringRuntime {
 	private final EcosystemEngine engine;
 	private AnimalSampler animalSampler;
 	private AnimalEcology animalEcology;
+	private PopulationController population;
 	private long lastAnimalSample;
 	private long lastEcologySample;
+	private long lastPopulationSample;
 	private final TimeBudgetScheduler scheduler;
 	private final Deque<PendingActivity> pendingActivity = new ArrayDeque<>();
 	private long runtimeTicks;
@@ -54,6 +57,7 @@ public final class WeatheringRuntime {
 		this.scheduler = new TimeBudgetScheduler();
 		this.animalSampler = new AnimalSampler(spec);
 		this.animalEcology = new AnimalEcology(spec);
+		this.population = new PopulationController(spec);
 	}
 
 	public void tick() {
@@ -65,6 +69,7 @@ public final class WeatheringRuntime {
 		sampleSettlements(overworld);
 		sampleAnimals(overworld);
 		sampleEcology(overworld);
+		samplePopulation(overworld);
 		drainActivity(overworld);
 		recordDwell(overworld);
 		if (state.settings.schedulerEnabled) {
@@ -174,6 +179,20 @@ public final class WeatheringRuntime {
 		animalEcology.sample(level);
 	}
 
+	/** 种群自然控制：按 population 配置间隔触发刷狼 + 承载量清理。 */
+	private void samplePopulation(ServerLevel level) {
+		EcoSpec.PopulationSpec population = spec.behavior.population;
+		if (population == null) {
+			return;
+		}
+		int interval = Math.max(1, population.intervalTicks);
+		if (level.getGameTime() - lastPopulationSample < interval) {
+			return;
+		}
+		lastPopulationSample = level.getGameTime();
+		this.population.sample(level);
+	}
+
 	public void onChunkLoad(ChunkPos pos) {
 		scheduler.onChunkLoad(pos);
 	}
@@ -211,6 +230,7 @@ public final class WeatheringRuntime {
 			spec.replaceWith(next);
 			animalSampler = new AnimalSampler(spec);
 			animalEcology = new AnimalEcology(spec);
+			population = new PopulationController(spec);
 			return true;
 		}
 		return false;

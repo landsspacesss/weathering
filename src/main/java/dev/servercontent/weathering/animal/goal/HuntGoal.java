@@ -2,6 +2,7 @@ package dev.servercontent.weathering.animal.goal;
 
 import dev.servercontent.weathering.animal.AnimalData;
 import dev.servercontent.weathering.animal.AnimalDataStorage;
+import dev.servercontent.weathering.animal.AnimalGenetics;
 import dev.servercontent.weathering.animal.BehaviorContext;
 import dev.servercontent.weathering.eco.EcoSpec;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,6 +44,19 @@ public final class HuntGoal extends NearestAttackableTargetGoal<LivingEntity> {
 			}
 		}
 		return super.canUse();
+	}
+
+	@Override
+	public double getFollowDistance() {
+		double base = super.getFollowDistance();
+		if (this.mob instanceof Animal predator) {
+			EcoSpec.BehaviorSpec b = BehaviorContext.get(predator.level().getServer());
+			if (b != null && b.genetics.enabled) {
+				base += AnimalGenetics.sensesBonus(
+					AnimalDataStorage.get(predator).sensesPhenotype(), b.genetics.sensesRadiusMax);
+			}
+		}
+		return base;
 	}
 
 	private static Set<EntityType<?>> resolvePreyTypes(List<String> preyIds) {

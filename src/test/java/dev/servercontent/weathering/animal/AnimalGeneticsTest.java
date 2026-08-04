@@ -51,4 +51,60 @@ class AnimalGeneticsTest {
 		assertEquals(1, AnimalGenetics.produceMilkBonus(1.0));
 		assertEquals(0, AnimalGenetics.produceMilkBonus(0.5));
 	}
+
+	@Test
+	void wildNewGenesStayInRange() {
+		AnimalData data = new AnimalData();
+		AnimalGenetics.wild(data, RandomSource.create(42), 0.2, 0.8);
+		assertTrue(data.speedA >= 0.2 && data.speedA <= 0.8);
+		assertTrue(data.jumpB >= 0.2 && data.jumpB <= 0.8);
+		assertTrue(data.growthA >= 0.2 && data.growthA <= 0.8);
+		assertTrue(data.colorB >= 0.2 && data.colorB <= 0.8);
+		assertTrue(data.appetiteA >= 0.2 && data.appetiteA <= 0.8);
+		assertTrue(data.sensesA >= 0.2 && data.sensesA <= 0.8);
+	}
+
+	@Test
+	void inheritNewGenesPickAndClamp() {
+		AnimalData mother = new AnimalData();
+		mother.speedA = 0.9; mother.speedB = 0.9;
+		AnimalData father = new AnimalData();
+		father.speedA = 0.1; father.speedB = 0.1;
+		AnimalData child = new AnimalData();
+		AnimalGenetics.inherit(child, mother, father, RandomSource.create(1), 0.0, 0.0);
+		assertTrue(child.speedA == 0.9 || child.speedA == 0.1);
+		assertTrue(child.speedB == 0.9 || child.speedB == 0.1);
+	}
+
+	@Test
+	void newFormulasScale() {
+		assertEquals(0.8, AnimalGenetics.speedScale(0.0, 0.8, 1.3), 1e-9);
+		assertEquals(1.3, AnimalGenetics.speedScale(1.0, 0.8, 1.3), 1e-9);
+		assertEquals(1.0, AnimalGenetics.jumpScale(0.0, 1.0, 2.0), 1e-9);
+		assertEquals(2.0, AnimalGenetics.jumpScale(1.0, 1.0, 2.0), 1e-9);
+		assertEquals(1.0, AnimalGenetics.growthScale(0.0, 1.0, 2.0), 1e-9);
+		assertEquals(2.0, AnimalGenetics.growthScale(1.0, 1.0, 2.0), 1e-9);
+		assertEquals(0, AnimalGenetics.colorIndex(0.0, 8));
+		assertEquals(4, AnimalGenetics.colorIndex(0.5, 8));
+		assertEquals(0, AnimalGenetics.colorIndex(1.0, 8)); // 1.0 → 8%8=0
+		assertEquals(0.3, AnimalGenetics.appetiteThreshold(0.0, 0.3, 0.8), 1e-9); // 不贪→阈值低（较懒）
+		assertEquals(0.8, AnimalGenetics.appetiteThreshold(1.0, 0.3, 0.8), 1e-9); // 贪→阈值高（更勤）
+		assertEquals(0.0, AnimalGenetics.sensesRadius(0.0, 8.0), 1e-9);
+		assertEquals(4.0, AnimalGenetics.sensesRadius(0.5, 8.0), 1e-9);
+		assertEquals(4, AnimalGenetics.sensesBonus(0.5, 8));
+	}
+
+	@Test
+	void weightedColorIndexProportionalForEqualWeights() {
+		assertEquals(0, AnimalGenetics.weightedColorIndex(0.0, new int[]{1, 1, 1}));
+		assertEquals(1, AnimalGenetics.weightedColorIndex(0.5, new int[]{1, 1, 1}));
+		assertEquals(2, AnimalGenetics.weightedColorIndex(0.99, new int[]{1, 1, 1}));
+	}
+
+	@Test
+	void weightedColorIndexBiasedTowardHeavierFirst() {
+		// 权重 100:1 → 索引 0 占 100/101≈99% 区间，仅接近顶端才落到索引 1
+		assertEquals(0, AnimalGenetics.weightedColorIndex(0.5, new int[]{100, 1}));
+		assertEquals(1, AnimalGenetics.weightedColorIndex(1.0, new int[]{100, 1}));
+	}
 }

@@ -364,6 +364,24 @@ public final class EcoConfig {
 		if (behavior.genetics.cooldownMin <= 0.0 || behavior.genetics.cooldownMax < behavior.genetics.cooldownMin) {
 			errors.add("behavior.genetics.cooldown 区间非法");
 		}
+		if (behavior.genetics.speedMin > behavior.genetics.speedMax) {
+			errors.add("behavior.genetics.speed 区间非法");
+		}
+		if (behavior.genetics.jumpMin > behavior.genetics.jumpMax) {
+			errors.add("behavior.genetics.jump 区间非法");
+		}
+		if (behavior.genetics.growthMin > behavior.genetics.growthMax) {
+			errors.add("behavior.genetics.growth 区间非法");
+		}
+		if (behavior.genetics.appetiteMin > behavior.genetics.appetiteMax) {
+			errors.add("behavior.genetics.appetite 区间非法");
+		}
+		if (behavior.genetics.sensesRadiusMax < 0) {
+			errors.add("behavior.genetics.sensesRadiusMax 不能为负");
+		}
+		if (behavior.genetics.sizeScaleMin > behavior.genetics.sizeScaleMax) {
+			errors.add("behavior.genetics.sizeScale 区间非法");
+		}
 		if (behavior.favor.feedAmount < 0.0 || behavior.favor.feedAmount > 1.0) {
 			errors.add("behavior.favor.feedAmount 超出 [0,1]");
 		}
@@ -409,6 +427,18 @@ public final class EcoConfig {
 		}
 		if (behavior.eggHatch.chance < 0.0 || behavior.eggHatch.chance > 1.0) {
 			errors.add("behavior.eggHatch.chance 超出 [0,1]");
+		}
+		if (behavior.population != null) {
+			if (behavior.population.intervalTicks < 0)
+				errors.add("behavior.population.intervalTicks 不能为负");
+			if (behavior.population.herbivoreDensityThreshold < 0.0 || behavior.population.herbivoreDensityThreshold > 1.0)
+				errors.add("behavior.population.herbivoreDensityThreshold 超出 [0,1]");
+			if (behavior.population.wolfChancePerSample < 0.0 || behavior.population.wolfChancePerSample > 1.0)
+				errors.add("behavior.population.wolfChancePerSample 超出 [0,1]");
+			if (behavior.population.wolfTargetPerArea < 0)
+				errors.add("behavior.population.wolfTargetPerArea 不能为负");
+			if (behavior.population.predatorMaxPerArea < 0)
+				errors.add("behavior.population.predatorMaxPerArea 不能为负");
 		}
 		if (spec.reachability == null) {
 			spec.reachability = new EcoSpec.ReachabilitySpec();

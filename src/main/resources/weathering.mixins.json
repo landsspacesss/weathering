@@ -3,15 +3,19 @@
 	"package": "dev.servercontent.weathering.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"server": [
+		"AgeableGrowthMixin",
 		"AnimalBehaviorMixin",
 		"AnimalBreedingMixin",
-		"AgeableGrowthMixin",
+		"BeehiveReleaseMixin",
+		"EggHatchMixin",
+		"FoxVariantAccessor",
 		"LootScaleMixin",
+		"ParrotVariantAccessor",
 		"ProduceMixin$SheepMixin",
 		"ProduceMixin$ChickenMixin",
 		"ProduceMixin$CowMixin",
-		"EggHatchMixin",
-		"BeehiveReleaseMixin"
+		"RabbitVariantAccessor",
+		"WolfVariantAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1
