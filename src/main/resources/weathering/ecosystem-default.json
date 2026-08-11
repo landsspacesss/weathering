@@ -175,7 +175,7 @@
 		"herders": ["minecraft:sheep", "minecraft:cow", "minecraft:rabbit", "minecraft:chicken", "minecraft:pig"],
 		"breeders": [],
 		"restAtNight": true,
-		"forage": { "scanIntervalTicks": 20, "radius": 8, "eatThreshold": 0.9, "eatRestore": 0.15, "cooldownTicks": 100 },
+		"forage": { "scanIntervalTicks": 20, "radius": 8, "eatThreshold": 0.9, "eatRestore": 0.15, "cooldownTicks": 100, "eatsMoss": false },
 		"flee": { "scanIntervalTicks": 10, "radius": 24, "walkSpeed": 1.2, "sprintSpeed": 1.4, "safeDistance": 26.0 },
 		"flock": { "scanIntervalTicks": 40, "radius": 6, "minDist": 2.0, "maxDist": 3.5 },
 		"autoBreed": { "satietyThreshold": 0.7, "scanIntervalTicks": 40, "radius": 8, "maxHerdDensity": 0.7, "cooldownMultiplier": 1.5, "speciesCooldownMultiplier": { "minecraft:wolf": 2.0 } },

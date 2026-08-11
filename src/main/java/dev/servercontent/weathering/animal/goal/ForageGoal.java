@@ -72,7 +72,7 @@ public final class ForageGoal extends Goal {
 		if (b.genetics.enabled) {
 			radius += AnimalGenetics.sensesBonus(data.sensesPhenotype(), b.genetics.sensesRadiusMax);
 		}
-		target = findPlant(radius);
+		target = findPlant(radius, b.forage.eatsMoss);
 		return target != null;
 	}
 
@@ -143,7 +143,7 @@ public final class ForageGoal extends Goal {
 			5, 0.2, 0.1, 0.2, 0.1);
 	}
 
-	private BlockPos findPlant(int radius) {
+	private BlockPos findPlant(int radius, boolean eatsMoss) {
 		ServerLevel level = (ServerLevel) animal.level();
 		BlockPos origin = animal.blockPosition();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -151,11 +151,13 @@ public final class ForageGoal extends Goal {
 		if (animal instanceof Fox) {
 			return scan(level, cursor, origin, radius, PlantKind.BERRY);
 		}
-		BlockPos found = scan(level, cursor, origin, radius, PlantKind.MOSS);
-		if (found != null) {
-			return found;
+		if (eatsMoss) {
+			BlockPos found = scan(level, cursor, origin, radius, PlantKind.MOSS);
+			if (found != null) {
+				return found;
+			}
 		}
-		found = scan(level, cursor, origin, radius, PlantKind.GRASS);
+		BlockPos found = scan(level, cursor, origin, radius, PlantKind.GRASS);
 		if (found != null) {
 			return found;
 		}
@@ -163,8 +165,15 @@ public final class ForageGoal extends Goal {
 	}
 
 	private BlockPos scan(ServerLevel level, BlockPos.MutableBlockPos cursor, BlockPos origin, int radius, PlantKind kind) {
-		for (int dx = -radius; dx <= radius; dx++) {
-			for (int dz = -radius; dz <= radius; dz++) {
+		// 随机化扫描起点并环绕：让不同动物选中不同食物方块，
+		// 避免所有 forager 都挤同一个「首匹配」方块（跨物种扎堆）。
+		int span = radius * 2 + 1;
+		int startX = animal.getRandom().nextInt(span) - radius;
+		int startZ = animal.getRandom().nextInt(span) - radius;
+		for (int i = 0; i < span; i++) {
+			int dx = wrapOffset(startX + i, radius);
+			for (int j = 0; j < span; j++) {
+				int dz = wrapOffset(startZ + j, radius);
 				for (int dy = -2; dy <= 2; dy++) {
 					cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
 					BlockState state = level.getBlockState(cursor);
@@ -175,6 +184,12 @@ public final class ForageGoal extends Goal {
 			}
 		}
 		return null;
+	}
+
+	static int wrapOffset(int v, int radius) {
+		int span = radius * 2 + 1;
+		int offset = ((v + radius) % span + span) % span;
+		return offset - radius;
 	}
 
 	private static boolean matches(BlockState state, PlantKind kind) {

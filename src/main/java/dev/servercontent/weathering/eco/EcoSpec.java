@@ -294,6 +294,8 @@ public final class EcoSpec {
 		public double eatThreshold = 0.9;
 		public double eatRestore = 0.15;
 		public int cooldownTicks = 100;
+		/** 是否把苔藓块当食物（Terralith 苔藓地形会被啃出坑，默认关）。 */
+		public boolean eatsMoss = false;
 	}
 
 	public static final class FleeSpec {
