@@ -228,8 +228,12 @@ public final class AnimalBehavior {
 			data.lifeTicks += 1.0;
 			boolean tamedExempt = b.lifespan.tamedExempt
 				&& animal instanceof TamableAnimal ta && ta.isTame();
-			if (!tamedExempt) {
-				if (LifespanModel.lifespanReached(data, b.lifespan)) {
+			// 提前门控：低于最小可能寿命（longevityMin）× 老年比例，任何个体都未到寿/未入老年，跳过重算
+			if (!tamedExempt && data.lifeTicks >= b.lifespan.baseTicks * b.lifespan.longevityMin * b.lifespan.oldFraction) {
+				double scale = AnimalGenetics.longevityScale(
+					data.longevityPhenotype(), b.lifespan.longevityMin, b.lifespan.longevityMax);
+				long maxTicks = LifespanModel.maxTicks(b.lifespan.baseTicks, scale);
+				if (LifespanModel.lifespanReached(data.lifeTicks, maxTicks)) {
 					animal.hurtServer(level, animal.damageSources().genericKill(),
 						(float) b.lifespan.oldHpDrainPerSecond);
 				}

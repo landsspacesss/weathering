@@ -10,10 +10,7 @@ import dev.servercontent.weathering.eco.EcoSpec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -160,13 +157,8 @@ public final class ForageGoal extends Goal {
 		// 有物种饮食配置：只找该物种可食的食物方块（原版标签或 weathering 伪标签），
 		// 按条目顺序依次扫描，首个命中的条目命中即返回。
 		if (diet != null && !diet.isEmpty()) {
-			for (String entry : diet) {
-				BlockPos found = scanForDiet(level, cursor, origin, radius, entry);
-				if (found != null) {
-					return found;
-				}
-			}
-			return null;
+			DietPredicate pred = new DietPredicate(diet);
+			return scanDiet(level, cursor, origin, radius, pred);
 		}
 		// 狐狸：只吃成熟甜浆果丛（仅当饮食配置省略 fox 时才会走到这里；
 		// 默认配置里 fox 有 diet（weathering:berry + minecraft:small_flowers），走上面的饮食路径）
@@ -208,8 +200,8 @@ public final class ForageGoal extends Goal {
 		return null;
 	}
 
-	/** 按单个饮食条目扫描周围立方体：随机化起点 + 环绕（同 scan），返回首个匹配方块。 */
-	private BlockPos scanForDiet(ServerLevel level, BlockPos.MutableBlockPos cursor, BlockPos origin, int radius, String entry) {
+	/** 按预解析饮食谓词单遍扫描周围立方体：随机化起点 + 环绕（同 scan），返回首个匹配方块。 */
+	private BlockPos scanDiet(ServerLevel level, BlockPos.MutableBlockPos cursor, BlockPos origin, int radius, DietPredicate pred) {
 		int span = radius * 2 + 1;
 		int startX = animal.getRandom().nextInt(span) - radius;
 		int startZ = animal.getRandom().nextInt(span) - radius;
@@ -220,31 +212,13 @@ public final class ForageGoal extends Goal {
 				for (int dy = -2; dy <= 2; dy++) {
 					cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
 					BlockState state = level.getBlockState(cursor);
-					if (matchesDiet(state, entry)) {
+					if (pred.matches(state)) {
 						return cursor.immutable();
 					}
 				}
 			}
 		}
 		return null;
-	}
-
-	/** 饮食条目匹配：weathering 伪标签（grass/berry）按方块 ID 判定；其余按原版方块标签判定。 */
-	private static boolean matchesDiet(BlockState state, String entry) {
-		String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
-		if (DietMatcher.isWeatheringPseudoTag(entry)) {
-			if ("weathering:grass".equals(entry)) {
-				return DietMatcher.matchesGrassKind(id);
-			}
-			if ("weathering:berry".equals(entry)) {
-				return DietMatcher.matchesBerryKind(id)
-					&& state.getValue(SweetBerryBushBlock.AGE) >= 3;
-			}
-			return false;
-		}
-		// 原版方块标签
-		TagKey<Block> tagKey = TagKey.create(Registries.BLOCK, Identifier.parse(entry));
-		return state.is(tagKey);
 	}
 
 	private static boolean isCrop(BlockState state) {

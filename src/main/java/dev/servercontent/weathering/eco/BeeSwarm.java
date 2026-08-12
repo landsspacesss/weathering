@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 
@@ -94,18 +94,26 @@ public final class BeeSwarm {
 		int occupants = 0;
 		BeehiveBlockEntity sourceHive = null;
 		int sourceCount = 0;
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		for (int dy = -12; dy <= 12; dy++) {
-			for (int dx = -radius; dx <= radius; dx++) {
-				for (int dz = -radius; dz <= radius; dz++) {
-					cursor.set(anchor.getX() + dx, anchor.getY() + dy, anchor.getZ() + dz);
-					Block block = level.getBlockState(cursor).getBlock();
-					if (block != Blocks.BEE_NEST && block != Blocks.BEEHIVE) {
+		int minY = anchor.getY() - 12;
+		int maxY = anchor.getY() + 13;
+		// 遍历半径内各 chunk 的方块实体（蜂巢/巢都是 BeehiveBlockEntity），避免全立方 getBlockState
+		int minCX = (anchor.getX() - radius) >> 4;
+		int maxCX = (anchor.getX() + radius) >> 4;
+		int minCZ = (anchor.getZ() - radius) >> 4;
+		int maxCZ = (anchor.getZ() + radius) >> 4;
+		for (int cx = minCX; cx <= maxCX; cx++) {
+			for (int cz = minCZ; cz <= maxCZ; cz++) {
+				LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+				if (chunk == null) {
+					continue;
+				}
+				for (var entry : chunk.getBlockEntities().entrySet()) {
+					BlockPos pos = entry.getKey();
+					if (pos.getY() < minY || pos.getY() > maxY) {
 						continue;
 					}
-					nestCount++;
-					BlockEntity be = level.getBlockEntity(cursor);
-					if (be instanceof BeehiveBlockEntity hive) {
+					if (entry.getValue() instanceof BeehiveBlockEntity hive) {
+						nestCount++;
 						occupants += hive.getOccupantCount();
 						if (hive.getOccupantCount() > sourceCount) {
 							sourceCount = hive.getOccupantCount();
