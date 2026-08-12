@@ -9,8 +9,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.level.entity.EntityTypeTest;
 
 import java.util.HashSet;
 import java.util.List;
@@ -27,8 +29,31 @@ public final class HuntGoal extends NearestAttackableTargetGoal<LivingEntity> {
 
 	private HuntGoal(Animal predator, Set<EntityType<?>> preyTypes) {
 		super(predator, LivingEntity.class, 10, true, false,
-			(target, level) -> preyTypes.contains(target.getType()));
+			(target, level) -> preyTypes.contains(target.getType())
+				&& shouldTarget(target instanceof net.minecraft.world.entity.AgeableMob am && am.isBaby()));
 		this.preyTypes = preyTypes;
+	}
+
+	@Override
+	public void start() {
+		super.start();
+		// 群体狩猎：通知半径内同类捕食者一起追同一猎物（狼群）
+		LivingEntity huntTarget = mob.getTarget();
+		if (huntTarget != null && huntTarget.isAlive() && this.mob instanceof Animal predator) {
+			EcoSpec.BehaviorSpec b = BehaviorContext.get(predator.level().getServer());
+			if (b != null && b.huntHerding) {
+				double r = 12.0;
+				List<Animal> pack = mob.level().getEntities(
+					EntityTypeTest.forClass(Animal.class),
+					mob.getBoundingBox().inflate(r),
+					e -> e != mob && e.getType() == mob.getType());
+				for (Animal ally : pack) {
+					if (ally instanceof Mob am && am.getTarget() == null && am.isAlive()) {
+						am.setTarget(huntTarget);
+					}
+				}
+			}
+		}
 	}
 
 	@Override
@@ -57,6 +82,11 @@ public final class HuntGoal extends NearestAttackableTargetGoal<LivingEntity> {
 			}
 		}
 		return base;
+	}
+
+	/** 捕食者不猎幼崽：target 为幼年则排除。 */
+	static boolean shouldTarget(boolean isBaby) {
+		return !isBaby;
 	}
 
 	private static Set<EntityType<?>> resolvePreyTypes(List<String> preyIds) {

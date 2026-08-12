@@ -250,12 +250,18 @@ public final class EcoSpec {
 		public GeneticsSpec genetics = new GeneticsSpec();
 		public FavorSpec favor = new FavorSpec();
 		public PopulationSpec population = new PopulationSpec();
+		/** 寿命系统：老死 + 老年期扣血。 */
+		public LifespanSpec lifespan = new LifespanSpec();
+		/** 物种饮食分化：每物种 → 可食食物条目（原版方块标签 或 weathering 伪标签）。 */
+		public DietSpec diet = new DietSpec();
 		/** 查询基因用的右键物品。 */
 		public String queryItem = "minecraft:amethyst_shard";
 		/** 捕食者按饱食捕猎并吃掉落肉。 */
 		public PredatorMeatSpec predatorMeat = new PredatorMeatSpec();
 		/** 掉落鸡蛋长时间无人拾取 → 概率孵化小鸡。 */
 		public EggHatchSpec eggHatch = new EggHatchSpec();
+		/** 群体狩猎：狼群触发时通知同类一起追同一猎物。 */
+		public boolean huntHerding = true;
 
 		/** 该猎物的天敌列表（从 predation 反查）。 */
 		public List<String> predatorsOf(String preyId) {
@@ -412,6 +418,44 @@ public final class EcoSpec {
 		/** 捕食者数量清理：区域内狼数超上限则清。 */
 		public int predatorMaxPerArea = 4;
 		public int predatorMaxPerPass = 1;
+	}
+
+	/** 寿命系统。 */
+	public static final class LifespanSpec {
+		public boolean enabled = true;
+		/** 通用基础寿命（tick，约 50 分钟现实）。 */
+		public long baseTicks = 60000;
+		public double longevityMin = 0.5;
+		public double longevityMax = 1.5;
+		/** 驯服宠物豁免老死。 */
+		public boolean tamedExempt = true;
+		/** 存活超此比例入老年期。 */
+		public double oldFraction = 0.8;
+		/** 老年期每秒掉血。 */
+		public double oldHpDrainPerSecond = 0.2;
+		/** 老年期减产系数（羊毛/蛋/奶 乘此倍率，0~1）。 */
+		public double oldProduceFactor = 0.3;
+	}
+
+	/** 物种饮食分化：每物种 → 可食食物条目（原版方块标签 或 weathering 伪标签）。 */
+	public static final class DietSpec {
+		public boolean enabled = true;
+		public Map<String, List<String>> foods = new java.util.HashMap<>();
+		{
+			foods.put("minecraft:cow", List.of("weathering:grass", "minecraft:flowers"));
+			foods.put("minecraft:sheep", List.of("weathering:grass", "minecraft:small_flowers"));
+			foods.put("minecraft:pig", List.of("weathering:grass", "minecraft:crops", "minecraft:moss_blocks"));
+			foods.put("minecraft:chicken", List.of("minecraft:crops"));
+			foods.put("minecraft:rabbit", List.of("weathering:grass", "minecraft:small_flowers"));
+			foods.put("minecraft:horse", List.of("weathering:grass", "minecraft:crops"));
+			foods.put("minecraft:donkey", List.of("weathering:grass", "minecraft:crops"));
+			foods.put("minecraft:mule", List.of("weathering:grass", "minecraft:crops"));
+			foods.put("minecraft:llama", List.of("weathering:grass"));
+			foods.put("minecraft:trader_llama", List.of("weathering:grass"));
+			foods.put("minecraft:goat", List.of("weathering:grass", "minecraft:flowers"));
+			foods.put("minecraft:camel", List.of("weathering:grass"));
+			foods.put("minecraft:fox", List.of("weathering:berry", "minecraft:small_flowers"));
+		}
 	}
 
 	public static final class FavorSpec {

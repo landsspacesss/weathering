@@ -4,6 +4,7 @@ import dev.servercontent.weathering.EcoChunkStorage;
 import dev.servercontent.weathering.animal.AnimalData;
 import dev.servercontent.weathering.animal.AnimalDataStorage;
 import dev.servercontent.weathering.animal.BehaviorContext;
+import dev.servercontent.weathering.animal.LifespanModel;
 import dev.servercontent.weathering.eco.EcoCell;
 import dev.servercontent.weathering.eco.EcoSpec;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -46,6 +47,9 @@ public final class AutoBreedGoal extends Goal {
 			return false;
 		}
 		AnimalData data = AnimalDataStorage.get(animal);
+		if (b.lifespan.enabled && LifespanModel.isOld(data, b.lifespan)) {
+			return false; // 老年不繁殖
+		}
 		if (data.satiety < b.autoBreed.satietyThreshold) {
 			return false;
 		}
@@ -57,7 +61,7 @@ public final class AutoBreedGoal extends Goal {
 			return partner != null && partner.isAlive();
 		}
 		scanTimer = b.autoBreed.scanIntervalTicks;
-		partner = findPartner(b.autoBreed.radius, b.autoBreed.satietyThreshold);
+		partner = findPartner(b, b.autoBreed.radius, b.autoBreed.satietyThreshold);
 		return partner != null;
 	}
 
@@ -83,12 +87,12 @@ public final class AutoBreedGoal extends Goal {
 		return expiry >= gameTime;
 	}
 
-	private Animal findPartner(int radius, double threshold) {
+	private Animal findPartner(EcoSpec.BehaviorSpec b, int radius, double threshold) {
 		AABB box = animal.getBoundingBox().inflate(radius);
 		List<? extends Animal> found = animal.level().getEntities(
 			EntityTypeTest.forClass(animal.getClass()), box,
 			e -> e != animal && !e.isBaby() && !e.isInLove() && e.getAge() == 0
-				&& AnimalDataStorage.get(e).satiety >= threshold);
+				&& isEligiblePartner(b, AnimalDataStorage.get(e), threshold));
 		Animal nearest = null;
 		double best = Double.MAX_VALUE;
 		for (Animal e : found) {
@@ -99,5 +103,13 @@ public final class AutoBreedGoal extends Goal {
 			}
 		}
 		return nearest;
+	}
+
+	/** 能否作为野生繁殖配偶：老年（lifespan 启用时）排除，且饱食达标。与 canUse 入口同一老年判定（LifespanModel.isOld）。 */
+	private static boolean isEligiblePartner(EcoSpec.BehaviorSpec b, AnimalData data, double threshold) {
+		if (b.lifespan.enabled && LifespanModel.isOld(data, b.lifespan)) {
+			return false; // 老年不作为配偶
+		}
+		return data.satiety >= threshold;
 	}
 }

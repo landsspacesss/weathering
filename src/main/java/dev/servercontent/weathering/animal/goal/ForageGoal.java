@@ -10,7 +10,10 @@ import dev.servercontent.weathering.eco.EcoSpec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -26,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import java.util.EnumSet;
+import java.util.List;
 
 /** 觅食：饱食低于阈值时找附近草/花走过去吃，真实消费植物、扣 pastureHealth、回饱食。 */
 public final class ForageGoal extends Goal {
@@ -48,7 +52,8 @@ public final class ForageGoal extends Goal {
 		if (animal.level().getOverworldClockTime() % 24000L >= 13000L) {
 			return false; // 夜晚不觅食
 		}
-		if (!b.isForager(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(animal.getType()).toString())) {
+		String speciesId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(animal.getType()).toString();
+		if (!b.isForager(speciesId)) {
 			return false;
 		}
 		AnimalData data = AnimalDataStorage.get(animal);
@@ -72,7 +77,8 @@ public final class ForageGoal extends Goal {
 		if (b.genetics.enabled) {
 			radius += AnimalGenetics.sensesBonus(data.sensesPhenotype(), b.genetics.sensesRadiusMax);
 		}
-		target = findPlant(radius, b.forage.eatsMoss);
+		List<String> diet = (b.diet != null && b.diet.enabled) ? b.diet.foods.get(speciesId) : null;
+		target = findPlant(radius, b.forage.eatsMoss, diet);
 		return target != null;
 	}
 
@@ -112,10 +118,14 @@ public final class ForageGoal extends Goal {
 		BlockState state = level.getBlockState(target);
 		Block block = state.getBlock();
 		if (!matches(state, PlantKind.MOSS) && !matches(state, PlantKind.GRASS)
-			&& !matches(state, PlantKind.FLOWER) && !matches(state, PlantKind.BERRY)) {
+			&& !matches(state, PlantKind.FLOWER) && !matches(state, PlantKind.BERRY)
+			&& !isCrop(state)) {
 			return;
 		}
-		if (block == Blocks.SWEET_BERRY_BUSH) {
+		if (isCrop(state)) {
+			// 吃作物：降到 AGE 0（非破坏，保留农田方块）
+			level.setBlock(target, state.setValue(net.minecraft.world.level.block.CropBlock.AGE, 0), Block.UPDATE_CLIENTS);
+		} else if (block == Blocks.SWEET_BERRY_BUSH) {
 			// 狐狸吃甜浆果：丛保留，降到 age 1（不摧毁）
 			level.setBlock(target, state.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_CLIENTS);
 		} else {
@@ -143,11 +153,23 @@ public final class ForageGoal extends Goal {
 			5, 0.2, 0.1, 0.2, 0.1);
 	}
 
-	private BlockPos findPlant(int radius, boolean eatsMoss) {
+	private BlockPos findPlant(int radius, boolean eatsMoss, List<String> diet) {
 		ServerLevel level = (ServerLevel) animal.level();
 		BlockPos origin = animal.blockPosition();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		// 狐狸：只吃成熟甜浆果丛
+		// 有物种饮食配置：只找该物种可食的食物方块（原版标签或 weathering 伪标签），
+		// 按条目顺序依次扫描，首个命中的条目命中即返回。
+		if (diet != null && !diet.isEmpty()) {
+			for (String entry : diet) {
+				BlockPos found = scanForDiet(level, cursor, origin, radius, entry);
+				if (found != null) {
+					return found;
+				}
+			}
+			return null;
+		}
+		// 狐狸：只吃成熟甜浆果丛（仅当饮食配置省略 fox 时才会走到这里；
+		// 默认配置里 fox 有 diet（weathering:berry + minecraft:small_flowers），走上面的饮食路径）
 		if (animal instanceof Fox) {
 			return scan(level, cursor, origin, radius, PlantKind.BERRY);
 		}
@@ -184,6 +206,49 @@ public final class ForageGoal extends Goal {
 			}
 		}
 		return null;
+	}
+
+	/** 按单个饮食条目扫描周围立方体：随机化起点 + 环绕（同 scan），返回首个匹配方块。 */
+	private BlockPos scanForDiet(ServerLevel level, BlockPos.MutableBlockPos cursor, BlockPos origin, int radius, String entry) {
+		int span = radius * 2 + 1;
+		int startX = animal.getRandom().nextInt(span) - radius;
+		int startZ = animal.getRandom().nextInt(span) - radius;
+		for (int i = 0; i < span; i++) {
+			int dx = wrapOffset(startX + i, radius);
+			for (int j = 0; j < span; j++) {
+				int dz = wrapOffset(startZ + j, radius);
+				for (int dy = -2; dy <= 2; dy++) {
+					cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+					BlockState state = level.getBlockState(cursor);
+					if (matchesDiet(state, entry)) {
+						return cursor.immutable();
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	/** 饮食条目匹配：weathering 伪标签（grass/berry）按方块 ID 判定；其余按原版方块标签判定。 */
+	private static boolean matchesDiet(BlockState state, String entry) {
+		String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+		if (DietMatcher.isWeatheringPseudoTag(entry)) {
+			if ("weathering:grass".equals(entry)) {
+				return DietMatcher.matchesGrassKind(id);
+			}
+			if ("weathering:berry".equals(entry)) {
+				return DietMatcher.matchesBerryKind(id)
+					&& state.getValue(SweetBerryBushBlock.AGE) >= 3;
+			}
+			return false;
+		}
+		// 原版方块标签
+		TagKey<Block> tagKey = TagKey.create(Registries.BLOCK, Identifier.parse(entry));
+		return state.is(tagKey);
+	}
+
+	private static boolean isCrop(BlockState state) {
+		return state.getBlock() instanceof net.minecraft.world.level.block.CropBlock;
 	}
 
 	static int wrapOffset(int v, int radius) {

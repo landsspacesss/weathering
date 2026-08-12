@@ -107,4 +107,25 @@ class AnimalGeneticsTest {
 		assertEquals(0, AnimalGenetics.weightedColorIndex(0.5, new int[]{100, 1}));
 		assertEquals(1, AnimalGenetics.weightedColorIndex(1.0, new int[]{100, 1}));
 	}
+
+	@Test
+	void longevityWildAndInherit() {
+		AnimalData data = new AnimalData();
+		AnimalGenetics.wild(data, RandomSource.create(42), 0.2, 0.8);
+		assertTrue(data.longevityA >= 0.2 && data.longevityA <= 0.8);
+		assertTrue(data.longevityB >= 0.2 && data.longevityB <= 0.8);
+		AnimalData mother = new AnimalData(); mother.longevityA = 0.9; mother.longevityB = 0.9;
+		AnimalData father = new AnimalData(); father.longevityA = 0.1; father.longevityB = 0.1;
+		AnimalData child = new AnimalData();
+		AnimalGenetics.inherit(child, mother, father, RandomSource.create(1), 0.0, 0.0);
+		assertTrue(child.longevityA == 0.9 || child.longevityA == 0.1);
+		assertTrue(child.longevityB == 0.9 || child.longevityB == 0.1);
+	}
+
+	@Test
+	void longevityScale() {
+		assertEquals(0.5, AnimalGenetics.longevityScale(0.0, 0.5, 1.5), 1e-9);
+		assertEquals(1.0, AnimalGenetics.longevityScale(0.5, 0.5, 1.5), 1e-9);
+		assertEquals(1.5, AnimalGenetics.longevityScale(1.0, 0.5, 1.5), 1e-9);
+	}
 }

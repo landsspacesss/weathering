@@ -29,6 +29,8 @@ public final class AnimalGenetics {
 		data.appetiteB = rand(rng, min, max);
 		data.sensesA = rand(rng, min, max);
 		data.sensesB = rand(rng, min, max);
+		data.longevityA = rand(rng, min, max);
+		data.longevityB = rand(rng, min, max);
 	}
 
 	/** 后代继承：每个等位基因从双亲对应等位随机取一，叠加小变异，夹紧 [0,1]。 */
@@ -54,6 +56,8 @@ public final class AnimalGenetics {
 		child.appetiteB = allele(mother.appetiteB, father.appetiteB, rng, mutationRate, mutationMagnitude);
 		child.sensesA = allele(mother.sensesA, father.sensesA, rng, mutationRate, mutationMagnitude);
 		child.sensesB = allele(mother.sensesB, father.sensesB, rng, mutationRate, mutationMagnitude);
+		child.longevityA = allele(mother.longevityA, father.longevityA, rng, mutationRate, mutationMagnitude);
+		child.longevityB = allele(mother.longevityB, father.longevityB, rng, mutationRate, mutationMagnitude);
 	}
 
 	/** 体型 → 死亡掉落量乘子（0 体型→min，1 体型→max）。 */
@@ -140,6 +144,11 @@ public final class AnimalGenetics {
 	/** 感知基因 → 侦测半径加成（整格，给 Goal 用）。 */
 	public static int sensesBonus(double senses, int maxBonus) {
 		return (int) Math.round(sensesRadius(senses, maxBonus));
+	}
+
+	/** 长寿基因 → 寿命倍率（0 长寿→min，1→max）。 */
+	public static double longevityScale(double longevity, double min, double max) {
+		return min + (max - min) * Math.clamp(longevity, 0.0, 1.0);
 	}
 
 	private static double allele(double a, double b, RandomSource rng, double rate, double mag) {

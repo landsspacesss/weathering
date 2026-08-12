@@ -1,13 +1,16 @@
 package dev.servercontent.weathering.mixin;
 
+import dev.servercontent.weathering.animal.AnimalData;
 import dev.servercontent.weathering.animal.AnimalDataStorage;
 import dev.servercontent.weathering.animal.AnimalGenetics;
 import dev.servercontent.weathering.animal.BehaviorContext;
+import dev.servercontent.weathering.animal.LifespanModel;
 import dev.servercontent.weathering.eco.EcoSpec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.cow.AbstractCow;
 import net.minecraft.world.entity.animal.sheep.Sheep;
@@ -29,6 +32,18 @@ public final class ProduceMixin {
 	private ProduceMixin() {
 	}
 
+	/** 老年期减产系数（非老年/未启用 = 1.0；老年 = 配置 oldProduceFactor）。 */
+	private static double oldProduceFactor(Animal animal, EcoSpec.BehaviorSpec b) {
+		if (b == null || !b.lifespan.enabled) {
+			return 1.0;
+		}
+		AnimalData data = AnimalDataStorage.get(animal);
+		if (LifespanModel.isOld(data, b.lifespan)) {
+			return b.lifespan.oldProduceFactor;
+		}
+		return 1.0;
+	}
+
 	/** 羊：剪切后按 produce 追加额外羊毛（不碰原掉落）。 */
 	@Mixin(Sheep.class)
 	public abstract static class SheepMixin {
@@ -39,7 +54,8 @@ public final class ProduceMixin {
 			if (b == null || !b.enabled || !b.genetics.enabled || !b.genetics.produceSheep) {
 				return;
 			}
-			double factor = AnimalGenetics.produceWoolScale(AnimalDataStorage.get(sheep).producePhenotype());
+			double factor = AnimalGenetics.produceWoolScale(AnimalDataStorage.get(sheep).producePhenotype())
+				* oldProduceFactor(sheep, b);
 			if (factor <= 1.001) {
 				return;
 			}
@@ -73,7 +89,8 @@ public final class ProduceMixin {
 			EcoSpec.BehaviorSpec b = BehaviorContext.get(chicken.level().getServer());
 			double factor = 1.0;
 			if (b != null && b.enabled && b.genetics.enabled && b.genetics.produceChicken) {
-				factor = AnimalGenetics.produceEggSpeed(AnimalDataStorage.get(chicken).producePhenotype());
+				factor = AnimalGenetics.produceEggSpeed(AnimalDataStorage.get(chicken).producePhenotype())
+					* oldProduceFactor(chicken, b);
 			}
 			chicken.eggTime = Math.max(1200, (int) (value / factor));
 		}
@@ -93,6 +110,9 @@ public final class ProduceMixin {
 				return;
 			}
 			int bonus = AnimalGenetics.produceMilkBonus(AnimalDataStorage.get(cow).producePhenotype());
+			if (oldProduceFactor(cow, b) < 1.0) {
+				bonus = 0; // 老年不加奶
+			}
 			if (bonus <= 0) {
 				return;
 			}

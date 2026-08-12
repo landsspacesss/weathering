@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** 每只动物的持久数据：饱食 + 10 基因（各双等位）+ 好感度（按玩家）。 */
+/** 每只动物的持久数据：饱食 + 11 基因（各双等位）+ 好感度（按玩家）。 */
 public final class AnimalData {
 	public double satiety = 0.7;
 	public double sizeA = 0.5, sizeB = 0.5;
@@ -19,6 +19,9 @@ public final class AnimalData {
 	public double colorA = 0.5, colorB = 0.5;
 	public double appetiteA = 0.5, appetiteB = 0.5;
 	public double sensesA = 0.5, sensesB = 0.5;
+	public double longevityA = 0.5, longevityB = 0.5;
+	/** 已存活 tick（寿命计数）。 */
+	public double lifeTicks = 0.0;
 	public Map<UUID, Double> favor = new HashMap<>();
 	/** 所属羊群的头羊 UUID；null = 自己是头羊（自由游荡）。 */
 	public UUID flockLeaderId;
@@ -33,6 +36,7 @@ public final class AnimalData {
 	public double colorPhenotype() { return (colorA + colorB) / 2.0; }
 	public double appetitePhenotype() { return (appetiteA + appetiteB) / 2.0; }
 	public double sensesPhenotype() { return (sensesA + sensesB) / 2.0; }
+	public double longevityPhenotype() { return (longevityA + longevityB) / 2.0; }
 
 	public CompoundTag toNbt() {
 		CompoundTag tag = new CompoundTag();
@@ -57,6 +61,9 @@ public final class AnimalData {
 		tag.putDouble("appetiteB", appetiteB);
 		tag.putDouble("sensesA", sensesA);
 		tag.putDouble("sensesB", sensesB);
+		tag.putDouble("longevityA", longevityA);
+		tag.putDouble("longevityB", longevityB);
+		tag.putDouble("lifeTicks", lifeTicks);
 		CompoundTag favorTag = new CompoundTag();
 		for (var entry : favor.entrySet()) {
 			favorTag.putDouble(entry.getKey().toString(), entry.getValue());
@@ -91,6 +98,9 @@ public final class AnimalData {
 		data.appetiteB = tag.getDoubleOr("appetiteB", data.appetiteB);
 		data.sensesA = tag.getDoubleOr("sensesA", data.sensesA);
 		data.sensesB = tag.getDoubleOr("sensesB", data.sensesB);
+		data.longevityA = tag.getDoubleOr("longevityA", data.longevityA);
+		data.longevityB = tag.getDoubleOr("longevityB", data.longevityB);
+		data.lifeTicks = tag.getDoubleOr("lifeTicks", data.lifeTicks);
 		CompoundTag favorTag = tag.getCompoundOrEmpty("favor");
 		for (String key : favorTag.keySet()) {
 			UUID id = UUID.fromString(key);

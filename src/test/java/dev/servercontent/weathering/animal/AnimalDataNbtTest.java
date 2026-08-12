@@ -40,4 +40,25 @@ class AnimalDataNbtTest {
 		assertEquals(0.5, loaded.appetiteA, 1e-9);
 		assertEquals(0.5, loaded.sensesB, 1e-9);
 	}
+
+	@Test
+	void longevityAndLifeTicksRoundTrip() {
+		AnimalData data = new AnimalData();
+		data.longevityA = 0.9; data.longevityB = 0.3;
+		data.lifeTicks = 12345.0;
+		AnimalData loaded = AnimalData.fromNbt(data.toNbt());
+		assertEquals(0.9, loaded.longevityA, 1e-9);
+		assertEquals(0.3, loaded.longevityB, 1e-9);
+		assertEquals(12345.0, loaded.lifeTicks, 1e-9);
+	}
+
+	@Test
+	void oldSaveWithoutLongevityDefaults() {
+		CompoundTag old = new CompoundTag(); // 只有旧基因键
+		old.putDouble("satiety", 0.5);
+		old.putDouble("sizeA", 0.5); old.putDouble("sizeB", 0.5);
+		AnimalData loaded = AnimalData.fromNbt(old);
+		assertEquals(0.5, loaded.longevityA, 1e-9);
+		assertEquals(0.0, loaded.lifeTicks, 1e-9);
+	}
 }

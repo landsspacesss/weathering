@@ -272,6 +272,8 @@ public final class EcoConfig {
 		if (behavior.satiety == null) behavior.satiety = new EcoSpec.SatietySpec();
 		if (behavior.genetics == null) behavior.genetics = new EcoSpec.GeneticsSpec();
 		if (behavior.favor == null) behavior.favor = new EcoSpec.FavorSpec();
+		if (behavior.lifespan == null) behavior.lifespan = new EcoSpec.LifespanSpec();
+		if (behavior.diet == null) behavior.diet = new EcoSpec.DietSpec();
 		if (behavior.foragers == null) behavior.foragers = new ArrayList<>();
 		if (behavior.herders == null) behavior.herders = new ArrayList<>();
 		if (behavior.breeders == null) behavior.breeders = new ArrayList<>();
@@ -279,6 +281,7 @@ public final class EcoConfig {
 		validateEntitySet(errors, "behavior.foragers", new java.util.HashSet<>(behavior.foragers));
 		validateEntitySet(errors, "behavior.herders", new java.util.HashSet<>(behavior.herders));
 		validateEntitySet(errors, "behavior.breeders", new java.util.HashSet<>(behavior.breeders));
+		validateEntitySet(errors, "behavior.diet", behavior.diet.foods.keySet());
 		if (behavior.forage.scanIntervalTicks <= 0 || behavior.flee.scanIntervalTicks <= 0
 			|| behavior.flock.scanIntervalTicks <= 0 || behavior.autoBreed.scanIntervalTicks <= 0) {
 			errors.add("behavior 各扫描间隔必须为正");
@@ -439,6 +442,18 @@ public final class EcoConfig {
 				errors.add("behavior.population.wolfTargetPerArea 不能为负");
 			if (behavior.population.predatorMaxPerArea < 0)
 				errors.add("behavior.population.predatorMaxPerArea 不能为负");
+		}
+		if (behavior.lifespan != null) {
+			if (behavior.lifespan.baseTicks < 1)
+				errors.add("behavior.lifespan.baseTicks 必须 ≥1");
+			if (behavior.lifespan.longevityMin > behavior.lifespan.longevityMax)
+				errors.add("behavior.lifespan.longevity 区间非法");
+			if (behavior.lifespan.oldFraction < 0.0 || behavior.lifespan.oldFraction > 1.0)
+				errors.add("behavior.lifespan.oldFraction 超出 [0,1]");
+			if (behavior.lifespan.oldHpDrainPerSecond < 0)
+				errors.add("behavior.lifespan.oldHpDrainPerSecond 不能为负");
+			if (behavior.lifespan.oldProduceFactor < 0.0 || behavior.lifespan.oldProduceFactor > 1.0)
+				errors.add("behavior.lifespan.oldProduceFactor 超出 [0,1]");
 		}
 		if (spec.reachability == null) {
 			spec.reachability = new EcoSpec.ReachabilitySpec();

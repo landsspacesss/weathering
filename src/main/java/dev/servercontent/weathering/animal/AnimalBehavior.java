@@ -15,6 +15,7 @@ import dev.servercontent.weathering.mixin.RabbitVariantAccessor;
 import dev.servercontent.weathering.mixin.WolfVariantAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.bee.Bee;
 import net.minecraft.world.entity.animal.fox.Fox;
@@ -191,7 +192,6 @@ public final class AnimalBehavior {
 		if (animal instanceof Bee bee && bee.hasNectar()) {
 			data.satiety = 1.0;
 		}
-		AnimalDataStorage.put(animal, data);
 
 		AttributeInstance speed = animal.getAttribute(Attributes.MOVEMENT_SPEED);
 		if (speed != null) {
@@ -223,5 +223,19 @@ public final class AnimalBehavior {
 				animal.setAge(Math.min(0, animal.getAge() + extra));
 			}
 		}
+		// 寿命系统：计数 + 到寿老死（驯服/亡灵豁免；老年期行为由 AutoBreed/Produce 处理）
+		if (b.lifespan.enabled && !animal.isInvertedHealAndHarm() && animal.isAlive()) {
+			data.lifeTicks += 1.0;
+			boolean tamedExempt = b.lifespan.tamedExempt
+				&& animal instanceof TamableAnimal ta && ta.isTame();
+			if (!tamedExempt) {
+				if (LifespanModel.lifespanReached(data, b.lifespan)) {
+					animal.hurtServer(level, animal.damageSources().genericKill(),
+						(float) b.lifespan.oldHpDrainPerSecond);
+				}
+			}
+		}
+		// 整块 data（含 lifeTicks 递增）最后统一持久化
+		AnimalDataStorage.put(animal, data);
 	}
 }
