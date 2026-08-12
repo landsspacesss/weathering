@@ -37,4 +37,9 @@ public final class LifespanModel {
 	public static boolean lifespanReached(double lifeTicks, long maxTicks) {
 		return lifeTicks >= maxTicks;
 	}
+
+	/** 老年期产出系数：老年 → spec.oldProduceFactor，否则 1.0。 */
+	public static double oldProduceFactor(AnimalData data, EcoSpec.LifespanSpec spec) {
+		return isOld(data, spec) ? spec.oldProduceFactor : 1.0;
+	}
 }
