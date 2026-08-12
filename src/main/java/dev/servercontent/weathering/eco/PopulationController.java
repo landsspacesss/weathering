@@ -121,7 +121,7 @@ public final class PopulationController {
 				continue;
 			}
 			// 26.2: Entity 无 moveTo，改用 setPos + 角度 setter。
-			wolf.setPos(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5);
+			wolf.setPos(spawn.getX() + 0.5, spawn.getY() + 1, spawn.getZ() + 0.5); // +1 站到方块顶面
 			wolf.setYRot(level.getRandom().nextFloat() * 360.0f);
 			wolf.setXRot(0.0f);
 			level.addFreshEntity(wolf);

@@ -120,8 +120,9 @@ public final class ForageGoal extends Goal {
 			return;
 		}
 		if (isCrop(state)) {
-			// 吃作物：降到 AGE 0（非破坏，保留农田方块）
-			level.setBlock(target, state.setValue(net.minecraft.world.level.block.CropBlock.AGE, 0), Block.UPDATE_CLIENTS);
+			// 吃作物：降到该作物自己的 AGE 0（甜菜 0-3/火把花 0-1/其它 0-7；非破坏，保留农田方块）
+			net.minecraft.world.level.block.CropBlock crop = (net.minecraft.world.level.block.CropBlock) state.getBlock();
+			level.setBlock(target, crop.getStateForAge(0), Block.UPDATE_CLIENTS);
 		} else if (block == Blocks.SWEET_BERRY_BUSH) {
 			// 狐狸吃甜浆果：丛保留，降到 age 1（不摧毁）
 			level.setBlock(target, state.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_CLIENTS);

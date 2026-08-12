@@ -225,7 +225,7 @@ public final class AnimalBehavior {
 		}
 		// 寿命系统：计数 + 到寿老死（驯服/亡灵豁免；老年期行为由 AutoBreed/Produce 处理）
 		if (b.lifespan.enabled && !animal.isInvertedHealAndHarm() && animal.isAlive()) {
-			data.lifeTicks += 1.0;
+			data.lifeTicks += 20.0; // 本方法每 20 游戏 tick 跑一次，累计到游戏 tick
 			boolean tamedExempt = b.lifespan.tamedExempt
 				&& animal instanceof TamableAnimal ta && ta.isTame();
 			// 提前门控：低于最小可能寿命（longevityMin）× 老年比例，任何个体都未到寿/未入老年，跳过重算
