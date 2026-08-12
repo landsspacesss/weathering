@@ -109,7 +109,10 @@ public final class BeeSwarm {
 				}
 				for (var entry : chunk.getBlockEntities().entrySet()) {
 					BlockPos pos = entry.getKey();
-					if (pos.getY() < minY || pos.getY() > maxY) {
+					int dx = pos.getX() - anchor.getX();
+					int dz = pos.getZ() - anchor.getZ();
+					if (pos.getY() < minY || pos.getY() > maxY
+						|| dx < -radius || dx > radius || dz < -radius || dz > radius) {
 						continue;
 					}
 					if (entry.getValue() instanceof BeehiveBlockEntity hive) {
