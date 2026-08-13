@@ -8,7 +8,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -17,11 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HurtByTargetGoal.class)
 public abstract class HurtByTargetGoalMixin {
 
-	@Shadow
-	private net.minecraft.world.entity.Mob mob;
-
 	@Inject(method = "start()V", at = @At("HEAD"), cancellable = true)
 	private void weathering$hurtSearch(CallbackInfo ci) {
+		Mob mob = ((TargetGoalAccessor) (Object) this).weathering$mob();
 		LivingEntity last = mob.getLastHurtByMob();
 		if (!(last instanceof ServerPlayer player)) {
 			return; // 非玩家攻击者：走原版复仇

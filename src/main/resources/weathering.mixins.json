@@ -17,6 +17,7 @@
 		"ProduceMixin$ChickenMixin",
 		"ProduceMixin$CowMixin",
 		"RabbitVariantAccessor",
+		"TargetGoalAccessor",
 		"TargetingConditionsMixin",
 		"WolfVariantAccessor"
 	],
