@@ -91,27 +91,4 @@ class EnclosedSpaceTest {
 		assertEquals("dark_wet", EnclosedSpace.matchPattern(es, 6, 0.6).id);
 	}
 
-	@Test
-	void mossErodableIds() {
-		assertTrue(EnclosedSpace.isMossErodableId("minecraft:stone"));
-		assertTrue(EnclosedSpace.isMossErodableId("minecraft:cobblestone"));
-		assertTrue(EnclosedSpace.isMossErodableId("minecraft:deepslate"));
-		assertFalse(EnclosedSpace.isMossErodableId("minecraft:dirt"));
-		assertFalse(EnclosedSpace.isMossErodableId("minecraft:oak_log"));
-	}
-
-	@Test
-	void erosionChanceAppliesProtection() {
-		assertEquals(0.02, EnclosedSpace.erosionChance(0.02, 0.0), 1e-9);
-		assertEquals(0.01, EnclosedSpace.erosionChance(0.02, 0.5), 1e-9);
-		assertEquals(0.0, EnclosedSpace.erosionChance(0.02, 1.0), 1e-9);
-		assertEquals(0.0, EnclosedSpace.erosionChance(0.02, 1.5), 1e-9);
-	}
-
-	@Test
-	void degradeChanceAppliesProtection() {
-		assertEquals(1.0, EnclosedSpace.degradeChance(0.0), 1e-9);
-		assertEquals(0.5, EnclosedSpace.degradeChance(0.5), 1e-9);
-		assertEquals(0.0, EnclosedSpace.degradeChance(1.0), 1e-9);
-	}
 }

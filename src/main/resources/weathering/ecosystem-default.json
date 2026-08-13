@@ -248,11 +248,7 @@
 				"floor": ["minecraft:red_mushroom", "minecraft:brown_mushroom", "minecraft:moss_block"],
 				"ceiling": ["minecraft:cave_vines"],
 				"wall": ["minecraft:glow_lichen"] }
-		],
-		"mossEvolution": {
-			"enabled": true, "erosionHumidity": 0.5, "degradeHumidity": 0.3,
-			"erosionRate": 0.02, "maxPerPass": 4
-		}
+		]
 	},
 	"cactus": {
 		"enabled": true, "maxPerChunk": 24,

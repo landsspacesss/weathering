@@ -185,9 +185,7 @@ class EcoSpecTest {
 			      "floor": ["minecraft:red_mushroom", "minecraft:moss_block"],
 			      "ceiling": ["minecraft:cave_vines"],
 			      "wall": ["minecraft:glow_lichen"]}
-			   ],
-			   "mossEvolution": {"enabled": true, "erosionHumidity": 0.5,
-			                     "degradeHumidity": 0.3, "erosionRate": 0.02, "maxPerPass": 4}
+			   ]
 			 }}
 			""";
 		EcoSpec spec = EcoSpec.fromJson(json);
@@ -205,8 +203,6 @@ class EcoSpecTest {
 		assertEquals(0.5, spec.enclosedSpace.patterns.get(1).minHumidity, 1e-9);
 		assertEquals("minecraft:cave_vines", spec.enclosedSpace.patterns.get(1).ceiling.get(0));
 		assertEquals("minecraft:glow_lichen", spec.enclosedSpace.patterns.get(1).wall.get(0));
-		assertEquals(0.5, spec.enclosedSpace.mossEvolution.erosionHumidity, 1e-9);
-		assertEquals(0.02, spec.enclosedSpace.mossEvolution.erosionRate, 1e-9);
 	}
 
 	@Test

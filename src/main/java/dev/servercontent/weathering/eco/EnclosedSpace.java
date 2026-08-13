@@ -6,7 +6,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -24,7 +23,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-/** 统一封闭空间生态 pass：密闭检测（洪泛）+ 环境（光/湿度）→ 生长图案 + 苔藓块演化。
+/** 统一封闭空间生态 pass：密闭检测（洪泛）+ 环境（光/湿度）→ 生长图案。
  *  取代原 greenhousePattern（growGreenhouses）与 CaveLifecycle（cave_air 检测）。 */
 public final class EnclosedSpace {
 	/** 向下扫描深度：覆盖典型洞穴与地下房间（与旧 CaveLifecycle 一致）。 */
@@ -47,8 +46,6 @@ public final class EnclosedSpace {
 			return 0;
 		}
 		int changes = 0;
-		double sealedHumidity = -1.0; // 首个密闭地板采样到的湿度，供苔藓演化
-		List<BlockPos> sealedFloors = new ArrayList<>();
 		int minX = chunk.getPos().getMinBlockX();
 		int minZ = chunk.getPos().getMinBlockZ();
 		int attempts = Math.min(Math.max(es.maxPerChunk, 1), 16);
@@ -59,16 +56,12 @@ public final class EnclosedSpace {
 			if (floor == null) {
 				continue;
 			}
-			sealedFloors.add(floor);
 			int light = Math.max(
 				level.getBrightness(LightLayer.SKY, floor),
 				level.getBrightness(LightLayer.BLOCK, floor)
 			);
 			double humidity = enclosedHumidity(
 				MicroClimate.sample(level, floor, spec.climate).biomeHumidity(), es.humidityBonus);
-			if (sealedHumidity < 0.0) {
-				sealedHumidity = humidity;
-			}
 			EcoSpec.EnclosedSpaceSpec.PatternSpec pattern = matchPattern(es, light, humidity);
 			if (pattern == null) {
 				continue; // 暗干：不长
@@ -84,9 +77,6 @@ public final class EnclosedSpace {
 			changes += growFloor(level, floor, floorSeeds, budget, rng);
 			changes += growCeiling(level, floor, ceilingSeeds, budget, rng);
 			changes += growWall(level, floor, wallSeeds, budget, rng);
-		}
-		if (sealedHumidity >= 0.0 && es.mossEvolution != null && es.mossEvolution.enabled) {
-			changes += mossEvolution(level, chunk, sealedHumidity, es.mossEvolution, cell.protectionHeat, sealedFloors, budget, rng);
 		}
 		return changes;
 	}
@@ -127,26 +117,6 @@ public final class EnclosedSpace {
 			case "moss" -> "minecraft:moss_carpet";
 			default -> null;
 		};
-	}
-
-	/** 纯函数：该块 ID 是否可被苔藓侵蚀（#minecraft:moss_replaceable 主要成员）。 */
-	static boolean isMossErodableId(String blockId) {
-		return switch (blockId) {
-			case "minecraft:stone", "minecraft:cobblestone", "minecraft:deepslate",
-			     "minecraft:andesite", "minecraft:diorite", "minecraft:granite",
-			     "minecraft:tuff", "minecraft:mossy_cobblestone", "minecraft:mossy_stone_bricks" -> true;
-			default -> false;
-		};
-	}
-
-	/** 纯函数：苔藓侵蚀概率 = erosionRate × (1 - protectionHeat)，clamp [0,1]。 */
-	static double erosionChance(double erosionRate, double protectionHeat) {
-		return erosionRate * Math.clamp(1.0 - protectionHeat, 0.0, 1.0);
-	}
-
-	/** 纯函数：苔藓退化概率 = (1 - protectionHeat)，clamp [0,1]。 */
-	static double degradeChance(double protectionHeat) {
-		return Math.clamp(1.0 - protectionHeat, 0.0, 1.0);
 	}
 
 	/** 纯列扫描：从顶部向下找第一个「空气/可替换 + 下方实心 + 密闭」的 spot；找不到返回 null。
@@ -359,89 +329,5 @@ public final class EnclosedSpace {
 		}
 		Block block = BuiltInRegistries.BLOCK.getValue(identifier);
 		return block == Blocks.AIR ? null : block;
-	}
-
-	/** 苔藓块演化（骨粉式扩散，不凭空产生）：湿度≥erosionHumidity 时从现有 moss_block/moss_carpet
-	 *  种源向相邻 moss_replaceable 暴露面扩散；湿度<degradeHumidity 时 moss_block → stone。
-	 *  概率受 protectionHeat 抑制。无种源不产生新苔藓。 */
-	private static int mossEvolution(ServerLevel level, LevelChunk chunk, double humidity,
-	                                 EcoSpec.EnclosedSpaceSpec.MossEvolutionSpec moss,
-	                                 double protectionHeat, java.util.List<BlockPos> sealedFloors,
-	                                 EcosystemEngine.Budget budget, Random rng) {
-		int changes = 0;
-		double erosion = erosionChance(moss.erosionRate, protectionHeat);
-		double degrade = degradeChance(protectionHeat);
-		// 种源：从随机密封地板附近找现有 moss_block/moss_carpet
-		BlockPos seed = sealedFloors.isEmpty()
-			? null : findMossSeedNear(level, sealedFloors.get(rng.nextInt(sealedFloors.size())));
-		int minX = chunk.getPos().getMinBlockX();
-		int minZ = chunk.getPos().getMinBlockZ();
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		for (int attempt = 0; attempt < moss.maxPerPass && !budget.spent(); attempt++) {
-			// 扩散（骨粉式）：有种源 + 湿度够 → 向相邻可侵蚀暴露面长一格
-			if (seed != null && humidity >= moss.erosionHumidity) {
-				BlockPos target = findAdjacentErodableSurface(level, seed);
-				if (target != null && rng.nextDouble() < erosion) {
-					level.setBlock(target, Blocks.MOSS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
-					budget.add(1);
-					changes++;
-					seed = target.immutable(); // 新苔藓继续当种源
-					continue;
-				}
-			}
-			// 退化：随机列扫 moss_block → stone（干燥时苔藓死亡）
-			if (humidity < moss.degradeHumidity) {
-				int x = minX + rng.nextInt(16);
-				int z = minZ + rng.nextInt(16);
-				int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-				for (int y = top; y > top - SCAN_DEPTH && y >= level.getMinY(); y--) {
-					cursor.set(x, y, z);
-					if (level.getBlockState(cursor).is(Blocks.MOSS_BLOCK) && rng.nextDouble() < degrade) {
-						level.setBlock(cursor, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-						budget.add(1);
-						changes++;
-						break;
-					}
-				}
-			}
-		}
-		return changes;
-	}
-
-	/** 从密封地板附近找现有 moss 种源（moss_block 或 moss_carpet）；找不到返回 null。 */
-	private static BlockPos findMossSeedNear(ServerLevel level, BlockPos floor) {
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		for (int dx = -SEED_RADIUS; dx <= SEED_RADIUS; dx++) {
-			for (int dz = -SEED_RADIUS; dz <= SEED_RADIUS; dz++) {
-				for (int dy = 0; dy <= SEED_HEIGHT; dy++) {
-					cursor.set(floor.getX() + dx, floor.getY() + dy, floor.getZ() + dz);
-					BlockState state = level.getBlockState(cursor);
-					if (state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.MOSS_CARPET)) {
-						return cursor.immutable();
-					}
-				}
-			}
-		}
-		return null;
-	}
-
-	/** 从种源找相邻 moss_replaceable 且自身有暴露面（空气/苔藓/可替换朝外）的格，可被侵蚀成 moss_block。 */
-	private static BlockPos findAdjacentErodableSurface(ServerLevel level, BlockPos seed) {
-		for (Direction dir : Direction.values()) {
-			BlockPos neighbor = seed.relative(dir);
-			BlockState state = level.getBlockState(neighbor);
-			boolean erodable = state.is(BlockTags.MOSS_REPLACEABLE)
-				|| isMossErodableId(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
-			if (!erodable) {
-				continue;
-			}
-			for (Direction face : Direction.values()) {
-				BlockState exposed = level.getBlockState(neighbor.relative(face));
-				if (exposed.isAir() || exposed.is(Blocks.MOSS_BLOCK) || exposed.canBeReplaced()) {
-					return neighbor;
-				}
-			}
-		}
-		return null;
 	}
 }

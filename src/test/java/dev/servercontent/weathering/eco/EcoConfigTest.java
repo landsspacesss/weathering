@@ -209,8 +209,7 @@ class EcoConfigTest {
 			 "enclosedSpace": {
 			   "enabled": true, "minLight": 7, "maxPerChunk": 16, "humidityBonus": 0.2,
 			   "patterns": [{"id": "dark_wet", "maxLight": 7, "minHumidity": 0.5,
-			                 "floor": ["minecraft:red_mushroom"]}],
-			   "mossEvolution": {"erosionHumidity": 0.5, "erosionRate": 0.02}
+			                 "floor": ["minecraft:red_mushroom"]}]
 			 }}
 			""");
 		assertTrue(EcoConfig.validate(spec).isEmpty());
@@ -224,8 +223,7 @@ class EcoConfigTest {
 			 "removedStateFallback": "grassland",
 			 "enclosedSpace": {
 			   "enabled": true, "minLight": 16, "maxPerChunk": -1, "humidityBonus": 1.5,
-			   "patterns": [{"id": "bad", "maxLight": 20, "minHumidity": 1.5}],
-			   "mossEvolution": {"erosionRate": 1.5}
+			   "patterns": [{"id": "bad", "maxLight": 20, "minHumidity": 1.5}]
 			 }}
 			""");
 		assertFalse(EcoConfig.validate(spec).isEmpty());
@@ -255,7 +253,6 @@ class EcoConfigTest {
 		assertTrue(EcoConfig.validate(spec).isEmpty());
 		assertNotNull(spec.enclosedSpace);
 		assertEquals(7, spec.enclosedSpace.minLight);
-		assertTrue(spec.enclosedSpace.mossEvolution.enabled);
 	}
 
 	@Test

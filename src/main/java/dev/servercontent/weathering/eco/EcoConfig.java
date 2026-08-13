@@ -546,22 +546,6 @@ public final class EcoConfig {
 				validatePlantList(errors, "enclosedSpace.patterns." + p.id + ".wall", p.wall);
 			}
 		}
-		if (es.mossEvolution == null) {
-			es.mossEvolution = new EcoSpec.EnclosedSpaceSpec.MossEvolutionSpec();
-		}
-		EcoSpec.EnclosedSpaceSpec.MossEvolutionSpec esMoss = es.mossEvolution;
-		if (esMoss.erosionHumidity < 0.0 || esMoss.erosionHumidity > 1.0) {
-			errors.add("enclosedSpace.mossEvolution.erosionHumidity 超出 [0,1]");
-		}
-		if (esMoss.degradeHumidity < 0.0 || esMoss.degradeHumidity > 1.0) {
-			errors.add("enclosedSpace.mossEvolution.degradeHumidity 超出 [0,1]");
-		}
-		if (esMoss.erosionRate < 0.0 || esMoss.erosionRate > 1.0) {
-			errors.add("enclosedSpace.mossEvolution.erosionRate 超出 [0,1]");
-		}
-		if (esMoss.maxPerPass < 0) {
-			errors.add("enclosedSpace.mossEvolution.maxPerPass 不能为负");
-		}
 		return errors;
 	}
 

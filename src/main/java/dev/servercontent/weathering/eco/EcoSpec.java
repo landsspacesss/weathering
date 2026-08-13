@@ -507,7 +507,7 @@ public final class EcoSpec {
 		public int waterRadius = 4;
 	}
 
-	/** 统一封闭空间生态：密闭检测 + 环境（光/湿度）→ 生长图案 + 苔藓块演化。 */
+	/** 统一封闭空间生态：密闭检测 + 环境（光/湿度）→ 生长图案。 */
 	public static final class EnclosedSpaceSpec {
 		public boolean enabled = true;
 		/** 密闭亮判定阈值（天空或方块光）：≥ 该值视为密闭亮空间，驱动苔藓密闭门控与调试输出；
@@ -519,8 +519,6 @@ public final class EcoSpec {
 		public double humidityBonus = 0.2;
 		/** 生长图案规则（按顺序第一条命中）。 */
 		public List<PatternSpec> patterns = new ArrayList<>();
-		/** 苔藓块演化规则。 */
-		public MossEvolutionSpec mossEvolution = new MossEvolutionSpec();
 
 		/** 生长图案：light/humidity 阈值 + 三类放置位。 */
 		public static final class PatternSpec {
@@ -539,15 +537,6 @@ public final class EcoSpec {
 			public List<String> ceiling = new ArrayList<>();
 			/** 洞壁贴面的植物（MultifaceBlock，glow_lichen 等）。 */
 			public List<String> wall = new ArrayList<>();
-		}
-
-		/** 苔藓块演化：潮湿侵蚀、干旱退化。 */
-		public static final class MossEvolutionSpec {
-			public boolean enabled = true;
-			public double erosionHumidity = 0.5;
-			public double degradeHumidity = 0.3;
-			public double erosionRate = 0.02;
-			public int maxPerPass = 4;
 		}
 	}
 
