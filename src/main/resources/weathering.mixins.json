@@ -15,6 +15,7 @@
 		"ProduceMixin$ChickenMixin",
 		"ProduceMixin$CowMixin",
 		"RabbitVariantAccessor",
+		"TargetingConditionsMixin",
 		"WolfVariantAccessor"
 	],
 	"injectors": {
