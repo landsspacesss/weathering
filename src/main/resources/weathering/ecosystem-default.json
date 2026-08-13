@@ -273,8 +273,8 @@
 	"stealth": {
 		"enabled": true,
 		"vegetationCamoEnabled": true,
-		"minDetectChance": 0.35,
-		"camoStrength": 0.55,
+		"minDetectChance": 0.15,
+		"camoStrength": 0.85,
 		"closeLockRange": 3.0,
 		"noiseImpact": 0.4,
 		"pathSampleStep": 2,

@@ -3,6 +3,7 @@ package dev.servercontent.weathering.mixin;
 import dev.servercontent.weathering.eco.EcoSpec;
 import dev.servercontent.weathering.stealth.MonsterStealth;
 import dev.servercontent.weathering.stealth.StealthContext;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -28,6 +29,11 @@ public abstract class HurtByTargetGoalMixin {
 			return;
 		}
 		if (!MonsterStealth.inScope(mob, s.targetScope)) {
+			return;
+		}
+		ServerLevel level = (ServerLevel) mob.level();
+		// 只有植被遮挡导致怪物"看不见"攻击者时才进入警戒搜索；看得见/近身 → 走原版复仇锁定
+		if (!MonsterStealth.shouldBlockTarget(level, mob, player)) {
 			return;
 		}
 		// 惊动：停下 + 转向攻击者方向（"在找"的视觉表现），但不虚空锁定

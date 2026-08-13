@@ -587,8 +587,8 @@ public final class EcoSpec {
 	public static final class StealthSpec {
 		public boolean enabled = true;
 		public boolean vegetationCamoEnabled = true;
-		public double minDetectChance = 0.35;
-		public double camoStrength = 0.55;
+		public double minDetectChance = 0.15;
+		public double camoStrength = 0.85;
 		public double closeLockRange = 3.0;
 		public double noiseImpact = 0.4;
 		public int pathSampleStep = 2;
