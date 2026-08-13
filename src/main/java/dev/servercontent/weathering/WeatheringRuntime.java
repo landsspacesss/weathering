@@ -8,6 +8,7 @@ import dev.servercontent.weathering.eco.EcoSpec;
 import dev.servercontent.weathering.eco.EcosystemEngine;
 import dev.servercontent.weathering.eco.PopulationController;
 import dev.servercontent.weathering.eco.TimeBudgetScheduler;
+import dev.servercontent.weathering.stealth.StealthVegetation;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -228,6 +229,7 @@ public final class WeatheringRuntime {
 		EcoSpec next = EcoConfig.load(configPath());
 		if (EcoConfig.validate(next).isEmpty()) {
 			spec.replaceWith(next);
+			StealthVegetation.clearCache();
 			animalSampler = new AnimalSampler(spec);
 			animalEcology = new AnimalEcology(spec);
 			population = new PopulationController(spec);

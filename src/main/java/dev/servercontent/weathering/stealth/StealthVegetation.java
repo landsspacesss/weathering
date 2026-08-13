@@ -66,6 +66,12 @@ public final class StealthVegetation {
 		return resolved;
 	}
 
+	/** 配置热重载后清缓存，使下次采样按新配置重新解析植被集合。 */
+	public static void clearCache() {
+		resolvedFlag = false;
+		resolved = null;
+	}
+
 	private static boolean isVegetation(BlockState state) {
 		return state != null && resolved.contains(state.getBlock());
 	}
