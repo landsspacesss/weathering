@@ -269,5 +269,27 @@
 		"tickBudgetMicros": 500.0, "maxChunksPerTick": 8, "maxBlocksPerTick": 32,
 		"processingRadiusChunks": 2,
 		"mspPauseThreshold": 35.0, "mspResumeThreshold": 30.0
+	},
+	"stealth": {
+		"enabled": true,
+		"vegetationCamoEnabled": true,
+		"minDetectChance": 0.35,
+		"camoStrength": 0.55,
+		"closeLockRange": 3.0,
+		"noiseImpact": 0.4,
+		"pathSampleStep": 2,
+		"vegetationBlocks": [
+			"#minecraft:replaceable_plants",
+			"#minecraft:flowers",
+			"#minecraft:crops",
+			"minecraft:moss_carpet",
+			"minecraft:moss_block",
+			"minecraft:vine",
+			"minecraft:sugar_cane",
+			"minecraft:sweet_berry_bush"
+		],
+		"hurtSearchEnabled": true,
+		"searchTicks": 80,
+		"targetScope": "hostile"
 	}
 }
