@@ -180,7 +180,7 @@
 		"forage": { "scanIntervalTicks": 20, "radius": 8, "eatThreshold": 0.9, "eatRestore": 0.15, "cooldownTicks": 100, "eatsMoss": false },
 		"flee": { "scanIntervalTicks": 10, "radius": 24, "walkSpeed": 1.2, "sprintSpeed": 1.4, "safeDistance": 26.0 },
 		"flock": { "scanIntervalTicks": 40, "radius": 6, "minDist": 2.0, "maxDist": 3.5 },
-		"autoBreed": { "satietyThreshold": 0.7, "scanIntervalTicks": 40, "radius": 8, "maxHerdDensity": 0.7, "cooldownMultiplier": 1.5, "speciesCooldownMultiplier": { "minecraft:wolf": 2.0 } },
+		"autoBreed": { "satietyThreshold": 0.7, "scanIntervalTicks": 40, "radius": 8, "maxHerdDensity": 0.4, "cooldownMultiplier": 1.5, "speciesCooldownMultiplier": { "minecraft:wolf": 2.0 } },
 		"beeSwarm": { "enabled": true, "minBees": 4, "radius": 24, "chancePerSample": 0.1, "maxNests": 6, "migrateCount": 2 },
 		"satiety": { "initial": 0.7, "decayPerSecond": 0.0005, "breedingCost": 0.3, "feedRestore": 0.2, "lowParticleSatiety": 0.25, "lowSpeedSatiety": 0.5, "growthSpeedMin": 0.8, "growthSpeedMax": 1.2, "starvationEnabled": true, "starvationDamagePerSecond": 0.5 },
 		"genetics": { "enabled": true, "mutationRate": 0.1, "mutationMagnitude": 0.05, "wildAlleleMin": 0.2, "wildAlleleMax": 0.8, "sizeLootMin": 0.7, "sizeLootMax": 1.6, "vitalityMaxHearts": 6.0, "cooldownMin": 0.6, "cooldownMax": 1.4, "produceSheep": true, "produceChicken": true, "produceCow": true, "speedMin": 0.8, "speedMax": 1.3, "jumpMin": 0.5, "jumpMax": 1.5, "growthMin": 1.0, "growthMax": 2.0, "appetiteMin": 0.8, "appetiteMax": 1.0, "sensesRadiusMax": 8, "sizeScaleMin": 0.8, "sizeScaleMax": 1.2, "colorEnabled": true, "legendChance": 0.0 },
@@ -193,7 +193,7 @@
 			"wolfTargetPerArea": 2,
 			"wolfRadiusChunks": 2,
 			"wolfChancePerSample": 0.05,
-			"herbivoreDensityThreshold": 0.9,
+			"herbivoreDensityThreshold": 0.55,
 			"herbivoreMaxPerPass": 2,
 			"predatorMaxPerArea": 4,
 			"predatorMaxPerPass": 1
