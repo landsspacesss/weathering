@@ -28,6 +28,7 @@ public final class EcoSpec {
 	public EnclosedSpaceSpec enclosedSpace;
 	public String removedStateFallback = "grassland";
 	public PerformanceSpec performance = new PerformanceSpec();
+	public StealthSpec stealth = new StealthSpec();
 
 	public static EcoSpec fromJson(String json) {
 		Gson gson = new GsonBuilder().create();
@@ -58,6 +59,7 @@ public final class EcoSpec {
 		this.enclosedSpace = next.enclosedSpace;
 		this.removedStateFallback = next.removedStateFallback;
 		this.performance = next.performance;
+		this.stealth = next.stealth;
 	}
 
 	public static final class EcoState {
@@ -579,5 +581,20 @@ public final class EcoSpec {
 		public int processingRadiusChunks = 2;
 		public double mspPauseThreshold = 35.0;
 		public double mspResumeThreshold = 30.0;
+	}
+
+	/** 怪物索敌改进：植被概率遮蔽 + 受击搜索（玩家 vs 怪物，纯服务端行为）。 */
+	public static final class StealthSpec {
+		public boolean enabled = true;
+		public boolean vegetationCamoEnabled = true;
+		public double minDetectChance = 0.35;
+		public double camoStrength = 0.55;
+		public double closeLockRange = 3.0;
+		public double noiseImpact = 0.4;
+		public int pathSampleStep = 2;
+		public java.util.List<String> vegetationBlocks = new java.util.ArrayList<>();
+		public boolean hurtSearchEnabled = true;
+		public int searchTicks = 80;
+		public String targetScope = "hostile";
 	}
 }
